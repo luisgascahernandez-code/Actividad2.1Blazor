@@ -1,0 +1,214 @@
+﻿@page "/inventario"
+
+@* INYECCIONES CORREGIDAS apuntando a tu nueva carpeta Models *@
+@using Microsoft.EntityFrameworkCore
+@using Actividad2._1Blazor.Models
+@inject AppDbContext DbContext
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Inventario de Materiales</h3>
+    <button class="btn btn-success" @onclick="AbrirModal">
+        <i class="bi bi-plus-circle"></i> Agregar Nuevo
+    </button>
+</div>
+
+<table class="table table-striped table-hover">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Descripción</th>
+            <th>Ubicación</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (listaMateriales != null && listaMateriales.Any())
+        {
+            @foreach (var material in listaMateriales)
+            {
+                <tr>
+                    <td>@material.Id</td>
+                    <td>@material.Descripcion</td>
+                    <td>@material.Ubicacion</td>
+                    <td>@material.Estado</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary me-2" @onclick="() => PrepararEdicion(material)">
+                            <i class="bi bi-pencil-square"></i> Editar
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => EliminarMaterial(material)">
+                            <i class="bi bi-trash"></i> Eliminar
+                        </button>
+                    </td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="5" class="text-center">No hay materiales registrados en la base de datos.</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (mostrarModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(esEdicion ? "Editar Etiqueta" : "Generar Etiqueta")</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
+                </div>
+                <div class="modal-body">
+
+                    <div class="mb-3">
+                        <label class="form-label">ID del Material</label>
+                        <input type="text" class="form-control" @bind="nuevoMaterial.Id" placeholder="Ej. MAT-004" readonly="@esEdicion" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <input type="text" class="form-control" @bind="nuevoMaterial.Descripcion" placeholder="Ej. Monitor Dell 24 pulgadas" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Ubicación</label>
+                        <input type="text" class="form-control" @bind="nuevoMaterial.Ubicacion" placeholder="Ej. Laboratorio 1" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select" @bind="nuevoMaterial.Estado">
+                            <option value="Optimo">Óptimo</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Defectuoso">Defectuoso</option>
+                        </select>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" @onclick="GuardarMaterial">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (mostrarNotificacion)
+{
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1055;">
+        <div class="toast show align-items-center text-white bg-success border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body fw-bold">
+                    <i class="bi bi-check-circle me-2"></i> @mensajeNotificacion
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" @onclick="CerrarNotificacion"></button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Material> listaMateriales = new();
+    private Material nuevoMaterial = new Material { Estado = "Optimo" };
+    private bool mostrarModal = false;
+
+    private bool mostrarNotificacion = false;
+    private string mensajeNotificacion = "";
+
+    private bool esEdicion = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarMateriales();
+    }
+
+    private async Task CargarMateriales()
+    {
+        listaMateriales = await DbContext.Materiales.ToListAsync();
+    }
+
+    private void AbrirModal()
+    {
+        esEdicion = false;
+        nuevoMaterial = new Material { Estado = "Optimo" };
+        mostrarModal = true;
+    }
+
+    private void CerrarModal()
+    {
+        nuevoMaterial = new Material { Estado = "Optimo" };
+        mostrarModal = false;
+    }
+
+    private void PrepararEdicion(Material materialSeleccionado)
+    {
+        esEdicion = true;
+        nuevoMaterial = new Material
+        {
+            Id = materialSeleccionado.Id,
+            Descripcion = materialSeleccionado.Descripcion,
+            Ubicacion = materialSeleccionado.Ubicacion,
+            Estado = materialSeleccionado.Estado
+        };
+        mostrarModal = true;
+    }
+
+    private void CerrarNotificacion()
+    {
+        mostrarNotificacion = false;
+    }
+
+    private async Task EliminarMaterial(Material materialSeleccionado)
+    {
+        DbContext.Materiales.Remove(materialSeleccionado);
+        await DbContext.SaveChangesAsync();
+        await CargarMateriales();
+        mensajeNotificacion = "¡Material eliminado de la base de datos!";
+        MostrarToast();
+    }
+
+    private async void MostrarToast()
+    {
+        mostrarNotificacion = true;
+        StateHasChanged();
+        await Task.Delay(3000);
+        mostrarNotificacion = false;
+        StateHasChanged();
+    }
+
+    private async Task GuardarMaterial()
+    {
+        if (esEdicion)
+        {
+            var materialEnBd = await DbContext.Materiales.FindAsync(nuevoMaterial.Id);
+            if (materialEnBd != null)
+            {
+                materialEnBd.Descripcion = nuevoMaterial.Descripcion;
+                materialEnBd.Ubicacion = nuevoMaterial.Ubicacion;
+                materialEnBd.Estado = nuevoMaterial.Estado;
+                mensajeNotificacion = "¡Material actualizado correctamente!";
+            }
+        }
+        else
+        {
+            DbContext.Materiales.Add(new Material
+            {
+                Id = nuevoMaterial.Id,
+                Descripcion = nuevoMaterial.Descripcion,
+                Ubicacion = nuevoMaterial.Ubicacion,
+                Estado = nuevoMaterial.Estado
+            });
+            mensajeNotificacion = "¡Material registrado correctamente!";
+        }
+
+        await DbContext.SaveChangesAsync();
+        await CargarMateriales();
+
+        mostrarModal = false;
+        MostrarToast();
+    }
+}

@@ -1,23 +1,32 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<div class="container-fluid">
+<div class="row vh-100">
+<nav class="col-md-2 d-none d-md-block bg-dark sidebar">
+<div class="sidebar-sticky pt-3 text-white">
+<h4 class="px-3 text-success fw-bold">Mi primer Blazor</h4>
+<hr />
+<ul class="nav flex-column mt-4">
+<li class="nav-item">
+<a class="nav-link text-white" href="/">Inicio</a>
+</li>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+<li class="nav-item">
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
+<a class="nav-link text-white" href="/inventario">Inventario</a>
+</li>
+</ul>
 </div>
-
-<div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+</nav>
+<main role="main" class="col-md-10 ml-sm-auto px-4">
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2
+mb-3 border-bottom">
+<h1 class="h2">Panel de Control</h1>
+<div class="btn-toolbar mb-2 mb-md-0">
+<button class="btn btn-sm btn-outline-secondary">Perfil de Usuario</button>
+</div>
+</div>
+@Body
+</main>
+    </div>
 </div>
